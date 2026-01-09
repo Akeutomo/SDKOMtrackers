@@ -44,3 +44,43 @@ export interface DailyActivity {
   reminderAt?: Date | null;
   createdAt: Date;
 }
+
+// Sales related types
+export interface SalesLineItem {
+  id: string;
+  customerName: string;
+  description: string;
+  qty: number;
+  price: number;
+  total: number;
+}
+
+export interface Sales {
+  id: string;
+  userId: string;
+  userName: string;
+  customerName: string;
+  lineItems: SalesLineItem[];
+  totalDPP: number;
+  totalModal: number;
+  otherExpense: number;
+  margin: number;
+  date: Date;
+  createdAt: Date;
+}
+
+export type SalesReportPeriod = 'weekly' | 'monthly' | 'yearly';
+
+export interface SalesTarget {
+  id: string;
+  userId: string;
+  userName: string;
+  targetAmount: number;
+  currentMargin: number;
+  remainingTarget: number;
+  period: 'monthly' | 'yearly';
+  year: number;
+  month?: number;
+  createdAt: Date;
+  updatedAt: Date;
+}

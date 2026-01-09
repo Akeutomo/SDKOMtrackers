@@ -13,8 +13,9 @@ import { CompanySettingsDialog } from '@/components/company/CompanySettingsDialo
 import { SettingsDialog } from '@/components/settings/SettingsDialog';
 import { ChatPanel } from '@/components/chat/ChatPanel';
 import { PendingManagerRequestsDialog } from '@/components/admin/PendingManagerRequestsDialog';
+import { TargetForm } from '@/components/sales/TargetForm';
 import { Button } from '@/components/ui/button';
-import { Plus, Search, Loader2, MapPin, Phone, Mail, Users, Calendar, Clock } from 'lucide-react';
+import { Plus, Search, Loader2, MapPin, Phone, Mail, Users, Calendar, Clock, Target } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -30,6 +31,8 @@ import { useActivities } from '@/hooks/useActivities';
 import { useProfile } from '@/hooks/useProfile';
 import { useCompanySettings } from '@/hooks/useCompanySettings';
 import { usePendingManagerRequests } from '@/hooks/usePendingManagerRequests';
+import { useSalesTarget } from '@/hooks/useSalesTarget';
+import { formatRupiah } from '@/utils/currency';
 import { DailyActivity, Person } from '@/types';
 
 const Index = () => {
@@ -40,9 +43,11 @@ const Index = () => {
   const { profile, allProfiles, loading: profileLoading, isManager, isSuperadmin, createProfile, updateProfile, deleteProfile, refetchAll } = useProfile();
   const { settings: companySettings, updateSettings, uploadLogo, loading: companyLoading } = useCompanySettings();
   const { pendingRequests, myRequest, createRequest, approveRequest, rejectRequest } = usePendingManagerRequests();
+  const { targets, addTarget, updateTarget, loading: targetsLoading } = useSalesTarget();
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showPendingRequests, setShowPendingRequests] = useState(false);
+  const [showTargetForm, setShowTargetForm] = useState(false);
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [showActivityForm, setShowActivityForm] = useState(false);
@@ -54,11 +59,42 @@ const Index = () => {
   const [showCompanySettings, setShowCompanySettings] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
+  // Get current user's target
+  const currentTarget = targets && Array.isArray(targets) && targets.length > 0 ? targets.find(target => 
+    target.userId === user?.id && 
+    target.period === 'monthly' && 
+    target.year === new Date().getFullYear() && 
+    target.month === new Date().getMonth()
+  ) : null;
+
   useEffect(() => {
     if (!authLoading && !user) {
       navigate('/auth');
     }
   }, [user, authLoading, navigate]);
+
+  // Debug activeTab changes
+  useEffect(() => {
+    console.log('ActiveTab changed to:', activeTab);
+  }, [activeTab]);
+
+  // Handle tab navigation
+  const handleTabChange = (tab: string) => {
+    console.log('Tab clicked:', tab);
+    alert(`Tab ${tab} clicked!`);
+    
+    // Navigate for specific tabs
+    if (tab === 'sales') {
+      navigate('/sales');
+    } else if (tab === 'sales-report') {
+      navigate('/sales-report');
+    } else if (tab === 'sales-target') {
+      navigate('/sales-target');
+    } else {
+      // For other tabs, just set active tab
+      setActiveTab(tab);
+    }
+  };
 
   // Refresh handler
   const handleRefresh = async () => {
@@ -112,7 +148,7 @@ const Index = () => {
   };
 
   // Filter activities by search, activity type, and user division
-  const filteredActivities = activities.filter(a => {
+  const filteredActivities = activities && Array.isArray(activities) ? activities.filter(a => {
     const matchesSearch = a.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       a.personName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       a.notes.toLowerCase().includes(searchQuery.toLowerCase());
@@ -124,14 +160,14 @@ const Index = () => {
     if (profile?.division === 'sales') return matchesSearch && matchesType; // Sales can see all (presales via RLS)
     if (profile?.division === 'presales') return matchesSearch && matchesType && a.category === 'presales';
     return matchesSearch && matchesType;
-  });
+  }) : [];
 
   // Filter persons by search
-  const filteredPersons = persons.filter(p =>
+  const filteredPersons = persons && Array.isArray(persons) ? persons.filter(p =>
     p.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  ) : [];
 
-  if (authLoading || profileLoading) {
+  if (authLoading || profileLoading || targetsLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -165,7 +201,7 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <Header 
         activeTab={activeTab} 
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         onAddActivity={() => {
           setEditActivity(null);
           setShowActivityForm(true);
@@ -177,6 +213,44 @@ const Index = () => {
         onOpenCompanySettings={() => setShowCompanySettings(true)}
         onOpenSettings={() => setShowSettings(true)}
       />
+
+      {/* Target Display */}
+      {currentTarget && (
+        <div className="container mx-auto px-4 pt-4">
+          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Target className="h-5 w-5 text-blue-600" />
+                <div>
+                  <span className="text-sm text-blue-600 font-medium">Target Penjualan {profile.name}</span>
+                  <div className="flex items-center gap-4 mt-1">
+                    <span className="text-lg font-bold text-blue-700">
+                      {formatRupiah(currentTarget.targetAmount)}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      Saat ini: {formatRupiah(currentTarget.currentMargin)}
+                    </span>
+                    <span className={`text-sm font-medium ${
+                      currentTarget.remainingTarget > 0 ? 'text-orange-600' : 'text-green-600'
+                    }`}>
+                      Sisa: {formatRupiah(currentTarget.remainingTarget)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowTargetForm(true)}
+                className="gap-2"
+              >
+                <Target className="h-4 w-4" />
+                Edit Target
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Superadmin pending requests button */}
       {isSuperadmin && pendingRequests.length > 0 && (
@@ -297,38 +371,16 @@ const Index = () => {
             )}
 
             {activeTab === 'report' && (
-              <ActivityReport 
-                activities={activities} 
-                allProfiles={allProfiles} 
-              />
+              <div className="space-y-6 animate-fade-in">
+                <h2>Report Activity Working!</h2>
+                <p>Tab ini berhasil diakses</p>
+              </div>
             )}
 
             {activeTab === 'persons' && (
               <div className="space-y-6 animate-fade-in">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h2 className="text-2xl font-bold text-foreground">Data Anggota Tim</h2>
-                    <p className="text-muted-foreground">Semua anggota yang sudah terdaftar</p>
-                  </div>
-                  <div className="relative flex-1 sm:w-64 sm:flex-initial">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      placeholder="Cari anggota..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-9"
-                    />
-                  </div>
-                </div>
-                
-                <TeamMemberList 
-                  profiles={allProfiles.filter(p => 
-                    p.name.toLowerCase().includes(searchQuery.toLowerCase())
-                  )}
-                  isManager={isManager}
-                  onUpdate={updateProfile}
-                  onDelete={deleteProfile}
-                />
+                <h2>Tim Working!</h2>
+                <p>Tab ini berhasil diakses</p>
               </div>
             )}
           </>
@@ -385,6 +437,24 @@ const Index = () => {
 
       {/* Chat Panel */}
       <ChatPanel />
+
+      {/* Target Form */}
+      <TargetForm
+        open={showTargetForm}
+        onClose={() => setShowTargetForm(false)}
+        onSubmit={async (targetData) => {
+          if (currentTarget) {
+            // Update existing target
+            await updateTarget(currentTarget.id, targetData);
+          } else {
+            // Add new target
+            await addTarget(targetData);
+          }
+        }}
+        userName={profile.name}
+        userId={user.id}
+        editTarget={currentTarget}
+      />
     </div>
   );
 };

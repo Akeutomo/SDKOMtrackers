@@ -1,4 +1,4 @@
-import { Activity, Users, LayoutDashboard, Plus, LogOut, User, Settings, FileSpreadsheet } from 'lucide-react';
+import { Activity, Users, LayoutDashboard, Plus, LogOut, User, Settings, FileSpreadsheet, ShoppingCart, Target } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
@@ -33,7 +33,10 @@ export function Header({
   const tabs = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'activities', label: 'Aktivitas', icon: Activity },
-    { id: 'report', label: 'Report', icon: FileSpreadsheet },
+    { id: 'sales', label: 'Penjualan', icon: ShoppingCart },
+    { id: 'sales-target', label: 'Target', icon: Target },
+    { id: 'sales-report', label: 'Report Sales', icon: FileSpreadsheet },
+    { id: 'report', label: 'Report Activity', icon: FileSpreadsheet },
     { id: 'persons', label: 'Tim', icon: Users },
   ];
 
@@ -75,8 +78,12 @@ export function Header({
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
-                  onClick={() => onTabChange(tab.id)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                  type="button"
+                  onClick={() => {
+                    console.log('Header tab clicked:', tab.id);
+                    onTabChange(tab.id);
+                  }}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${
                     activeTab === tab.id
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -123,8 +130,12 @@ export function Header({
           {tabs.map((tab) => (
             <button
               key={tab.id}
-              onClick={() => onTabChange(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${
+              type="button"
+              onClick={() => {
+                console.log('Mobile tab clicked:', tab.id);
+                onTabChange(tab.id);
+              }}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted'
